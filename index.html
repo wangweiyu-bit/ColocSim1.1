@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>共定位分析模拟器 - Nature Style</title>
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Typography optimized for "Nature" Journal style */
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #f7f7f7;
+            color: #222;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            margin: 0;
+            line-height: 1.6;
+            transition: background-color 0.3s;
+        }
+        
+        /* Top Actions (Floating outside the report container) */
+        .top-actions {
+            position: fixed;
+            top: 15px;
+            right: 20px;
+            display: flex;
+            gap: 12px;
+            z-index: 1000;
+        }
+        .action-btn {
+            background: #ffffff;
+            color: #333;
+            border: 1px solid #ccc;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            font-family: Arial, Helvetica, sans-serif;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .action-btn:hover {
+            background: #f0f0f0;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+        .action-btn:active {
+            transform: translateY(0);
+        }
+
+        .container {
+            background-color: #ffffff;
+            padding: 40px;
+            border: 1px solid #d3d3d3;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            max-width: 1400px;
+            width: 98%;
+            box-sizing: border-box;
+            transition: all 0.4s ease-in-out;
+            margin-top: 30px; /* Space for fixed buttons */
+        }
+        .main-header {
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #eaeaea;
+            padding-bottom: 15px;
+        }
+        .institute-title {
+            color: #777;
+            margin-top: 0;
+            margin-bottom: 5px;
+            font-size: 14px;
+            font-weight: bold;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+        .contact-info {
+            font-size: 13px;
+            color: #777;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+        .contact-info a {
+            color: #0055aa;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .contact-info a:hover {
+            text-decoration: underline;
+        }
+        h2 {
+            text-align: center;
+            color: #000;
+            margin-top: 0;
+            margin-bottom: 8px;
+            font-family: "Minion Pro", Georgia, "Times New Roman", Times, serif; 
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .subtitle {
+            text-align: center;
+            color: #444;
+            font-size: 16px;
+            margin-bottom: 30px;
+            font-family: "Minion Pro", Georgia, "Times New Roman", Times, serif;
+            font-style: italic;
+        }
+        
+        .main-content {
+            display: flex;
+            gap: 30px;
+            align-items: stretch;
+        }
+        
+        .left-panel {
+            flex: 1.4;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        
+        .right-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #fdfdfd;
+            border: 1px solid #eee;
+            padding: 25px;
+            border-radius: 4px;
+            justify-content: space-between;
+        }
+
+        .figure-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .canvas-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 15px;
+            background-color: #000; 
+            border: 1px solid #333;
+            width: 100%;
+        }
+        canvas#fluoroCanvas {
+            max-width: 100%;
+            height: auto;
+            max-height: 350px;
+            object-fit: contain;
+        }
+        .canvas-caption {
+            font-size: 13px;
+            color: #333; 
+            text-align: justify;
+            width: 100%;
+            line-height: 1.6;
+        }
+        
+        .results {
+            margin-bottom: 25px;
+            padding-bottom: 25px;
+            border-bottom: 2px solid #ddd;
+        }
+        .result-item {
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .result-item:last-child {
+            margin-bottom: 0;
+        }
+        .result-label {
+            font-weight: bold;
+            color: #444;
+            font-size: 14px;
+        }
+        .result-value {
+            font-family: "Courier New", Courier, monospace;
+            font-size: 20px;
+            font-weight: bold;
+            background: #eee;
+            padding: 2px 10px;
+            border-radius: 4px;
+            min-width: 80px;
+            text-align: center;
+        }
+        .val-pcc { color: #d35400; background: rgba(211, 84, 0, 0.1); }
+        .val-m1 { color: #cc0000; background: rgba(204, 0, 0, 0.1); }
+        .val-m2 { color: #009900; background: rgba(0, 153, 0, 0.1); }
+        
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .control-group {
+            padding-left: 15px;
+            border-left: 4px solid #ccc;
+        }
+        .control-group.overlap { border-left-color: #555; }
+        .control-group.ch1 { border-left-color: #cc0000; }
+        .control-group.ch2 { border-left-color: #009900; }
+        
+        label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        
+        /* New Slider Wrapper UI */
+        .slider-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 5px;
+        }
+        .slider-wrapper input[type="range"] {
+            flex: 1;
+            margin: 0;
+            cursor: pointer;
+        }
+        .btn-adjust {
+            background: #eee;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: bold;
+            color: #555;
+            padding: 0;
+            user-select: none;
+            font-family: Arial, sans-serif;
+            transition: background 0.1s;
+        }
+        .btn-adjust:hover {
+            background: #ddd;
+        }
+        .btn-adjust:active {
+            background: #ccc;
+        }
+        .num-input {
+            width: 45px;
+            height: 24px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 13px;
+            font-family: Arial, sans-serif;
+            padding: 0;
+            box-sizing: border-box;
+            outline: none;
+        }
+        .num-input:focus {
+            border-color: #999;
+        }
+        /* Hide arrows for number inputs */
+        .num-input::-webkit-outer-spin-button,
+        .num-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .num-input[type=number] {
+            -moz-appearance: textfield;
+        }
+        
+        .param-desc {
+            font-size: 11px;
+            color: #777;
+            margin-top: 2px;
+            margin-bottom: 10px;
+        }
+        
+        .parameter-explanation {
+            margin-top: 5px;
+            font-size: 13px;
+            color: #333;
+            background: #f4f4f4;
+            padding: 15px;
+            border-radius: 5px;
+            line-height: 1.6;
+        }
+        .parameter-explanation h4 {
+            margin-top: 0;
+            margin-bottom: 10px;
+            color: #111;
+            font-family: "Minion Pro", Georgia, "Times New Roman", Times, serif;
+            font-size: 16px;
+        }
+        .parameter-explanation p {
+            margin-bottom: 10px;
+        }
+        .parameter-explanation p:last-child {
+            margin-bottom: 0;
+        }
+        
+        /* Reset Button Style */
+        .reset-btn-container {
+            margin-top: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .reset-btn {
+            background: #fff;
+            color: #333;
+            border: 1px solid #ccc;
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-family: Arial, Helvetica, sans-serif;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .reset-btn:hover {
+            background: #f0f0f0;
+            border-color: #bbb;
+        }
+        .reset-btn:active {
+            background: #e4e4e4;
+        }
+
+        .footer {
+            margin-top: 40px;
+            text-align: center;
+            font-size: 12px;
+            color: #999;
+            border-top: 1px solid #eee;
+            padding-top: 15px;
+        }
+        .footer a {
+            color: inherit;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .footer a:hover {
+            color: #333;
+            text-decoration: underline;
+        }
+        
+        /* --- MOBILE MODE OVERRIDES --- */
+        body.mobile-mode {
+            background-color: #2c3e50; /* Darker background to highlight the phone frame */
+        }
+        body.mobile-mode .container {
+            max-width: 420px; /* Phone width */
+            padding: 15px;
+            border-radius: 20px; /* Rounder corners like a phone */
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            margin: 60px auto 30px auto;
+        }
+        body.mobile-mode .main-content {
+            flex-direction: column;
+        }
+        body.mobile-mode .left-panel, 
+        body.mobile-mode .right-panel {
+            width: 100%;
+            padding: 0;
+            border: none;
+            background: transparent;
+        }
+        body.mobile-mode .right-panel {
+            margin-top: 20px;
+        }
+        body.mobile-mode .chart-and-scatter {
+            flex-direction: column;
+            height: auto !important;
+        }
+        body.mobile-mode .scatter-container {
+            width: 100% !important;
+            margin-top: 15px;
+        }
+        body.mobile-mode h2 {
+            font-size: 20px;
+        }
+        body.mobile-mode .subtitle {
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+        /* Make touch targets bigger */
+        body.mobile-mode .btn-adjust {
+            width: 36px;
+            height: 36px;
+            font-size: 18px;
+            border-radius: 6px;
+        }
+        body.mobile-mode .num-input {
+            height: 36px;
+            font-size: 15px;
+            width: 50px;
+        }
+        body.mobile-mode .result-value {
+            font-size: 18px;
+        }
+        body.mobile-mode .reset-btn {
+            padding: 14px 20px;
+            font-size: 16px;
+        }
+        /* ------------------------------ */
+
+        @media (max-width: 1100px) {
+            /* Standard Responsive Fallback (if user actually opens on mobile browser) */
+            .main-content { flex-direction: column; }
+            .left-panel, .right-panel { width: 100%; }
+            .chart-and-scatter { flex-direction: column; height: auto !important; }
+            .scatter-container { width: 100% !important; margin-top: 15px; }
+        }
+        @media (max-width: 500px) {
+            .top-actions {
+                top: auto;
+                bottom: 15px;
+                right: 50%;
+                transform: translateX(50%);
+                position: fixed;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Floating Actions -->
+<div class="top-actions">
+    <button class="action-btn" id="viewToggleBtn" onclick="toggleMobileView()">📱 手机视图</button>
+</div>
+
+<!-- Main App Container -->
+<div class="container" id="reportContainer">
+    <div class="main-header">
+        <h1 class="institute-title">老王研究所 / Lao Wang Research Institute</h1>
+        <div class="contact-info">
+            更多动画演示联系我们 (For more animations, contact us): 
+            <a href="https://tcn97q6s7acd.feishu.cn/wiki/Jbj6wH646iRceLkmkDHcOccDnff" target="_blank">点击这里跳转 / Click Here</a>
+        </div>
+    </div>
+
+    <h2>Figure 1: Fluorescence Colocalization Simulation<br><span style="font-size:22px; font-weight:normal;">图1：荧光共定位分析模拟</span></h2>
+    <div class="subtitle">Spatial Overlap vs Intensity Correlation Analysis / 空间重叠与强度相关性分析</div>
+    
+    <div class="main-content">
+        <!-- 左侧面板：图形与图表展示 -->
+        <div class="left-panel">
+            <div class="figure-container">
+                <div class="canvas-container">
+                    <canvas id="fluoroCanvas" width="800" height="300"></canvas>
+                </div>
+                <div class="canvas-caption">
+                    <strong>Fig. 1a | Simulated fluorescence channels / 模拟荧光通道.</strong> Red (Ch1) and Green (Ch2) fluorophores. Adjusting the spatial overlap alters the physical intersection, affecting Manders' coefficients, whereas modifying intensity profiles breaks the linear correlation, impacting Pearson's Correlation Coefficient (PCC).<br>
+                    红色 (Ch1) 和绿色 (Ch2) 荧光。调整空间重叠会改变物理交集，影响曼德尔系数 (Manders')；而修改强度分布会打破线性相关性，从而影响皮尔森相关系数 (PCC)。
+                </div>
+            </div>
+
+            <!-- 图表与散点图并排区域 -->
+            <div class="chart-and-scatter" style="display: flex; gap: 20px; align-items: stretch; margin-top: 20px; height: 260px;">
+                <div style="flex: 1; display: flex; flex-direction: column; border: 1px solid #eaeaea; background: #fff; padding: 10px; box-sizing: border-box; position: relative;">
+                    <canvas id="liveChart" style="flex: 1; min-height: 0;"></canvas>
+                </div>
+                
+                <div class="scatter-container" style="width: 250px; border: 1px solid #eaeaea; background: #fff; padding: 15px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                    <!-- 黑色炫彩背景 -->
+                    <canvas id="scatterCanvas" width="200" height="200" style="background: #080808; border-radius: 6px; box-shadow: inset 0 0 10px rgba(255,255,255,0.05);"></canvas>
+                    <div style="font-size: 12px; color: #333; text-align: center; margin-top: 15px; line-height: 1.3; font-family: Arial, Helvetica, sans-serif;">
+                        <strong>2D Cytofluorogram</strong><br>
+                        像素散点热力分布 (Ch2 vs Ch1)
+                    </div>
+                </div>
+            </div>
+            
+            <div class="canvas-caption" style="margin-top: 10px; text-align: center;">
+                <strong>Fig. 1b | Live Tracking & Distribution / 实时追踪与分布.</strong> <br>
+                <span style="color:#d35400; font-style: italic;">* 提示: 点击左侧折线图上方图例(Legend)文字可隐藏/显示对应曲线 *</span>
+            </div>
+        </div>
+        
+        <!-- 右侧面板：结果数值与控制面板 -->
+        <div class="right-panel">
+            <div>
+                <div class="results">
+                    <div class="result-item">
+                        <span class="result-label">Pearson (PCC)<br><span style="font-size:12px;font-weight:normal;">皮尔森系数</span></span>
+                        <span id="pccValue" class="result-value val-pcc">0.000</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">Manders M1<br><span style="font-size:12px;font-weight:normal;">(Red colocalized / 红色共定位)</span></span>
+                        <span id="m1Value" class="result-value val-m1">0.000</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">Manders M2<br><span style="font-size:12px;font-weight:normal;">(Green colocalized / 绿色共定位)</span></span>
+                        <span id="m2Value" class="result-value val-m2">0.000</span>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <!-- Overlap -->
+                    <div class="control-group overlap">
+                        <label>Spatial Proximity (Distance) / 空间距离</label>
+                        <div class="slider-wrapper">
+                            <button class="btn-adjust" onclick="adjustVal('overlap', -1)">-</button>
+                            <input type="range" id="overlapSlider" min="0" max="100" value="70">
+                            <button class="btn-adjust" onclick="adjustVal('overlap', 1)">+</button>
+                            <input type="number" id="overlapInput" min="0" max="100" value="70" class="num-input">
+                            <span style="font-size: 12px; color: #777;">%</span>
+                        </div>
+                        <div class="param-desc">Controls the distance between the centers. / 控制通道中心距离 (0% 为完全分离)。</div>
+                    </div>
+                    
+                    <!-- Ch1 Red -->
+                    <div class="control-group ch1">
+                        <label>Ch1 (Red) Intensity / 红色强度</label>
+                        <div class="slider-wrapper">
+                            <button class="btn-adjust" onclick="adjustVal('int1', -1)">-</button>
+                            <input type="range" id="int1Slider" min="10" max="100" value="100">
+                            <button class="btn-adjust" onclick="adjustVal('int1', 1)">+</button>
+                            <input type="number" id="int1Input" min="10" max="100" value="100" class="num-input">
+                            <span style="font-size: 12px; color: #777;">%</span>
+                        </div>
+                        
+                        <label style="margin-top: 12px;">Ch1 (Red) Size (Radius) / 红色大小</label>
+                        <div class="slider-wrapper">
+                            <button class="btn-adjust" onclick="adjustVal('size1', -1)">-</button>
+                            <input type="range" id="size1Slider" min="20" max="140" value="100">
+                            <button class="btn-adjust" onclick="adjustVal('size1', 1)">+</button>
+                            <input type="number" id="size1Input" min="20" max="140" value="100" class="num-input">
+                            <span style="font-size: 12px; color: #777;">px</span>
+                        </div>
+                    </div>
+
+                    <!-- Ch2 Green -->
+                    <div class="control-group ch2">
+                        <label>Ch2 (Green) Intensity / 绿色强度</label>
+                        <div class="slider-wrapper">
+                            <button class="btn-adjust" onclick="adjustVal('int2', -1)">-</button>
+                            <input type="range" id="int2Slider" min="10" max="100" value="100">
+                            <button class="btn-adjust" onclick="adjustVal('int2', 1)">+</button>
+                            <input type="number" id="int2Input" min="10" max="100" value="100" class="num-input">
+                            <span style="font-size: 12px; color: #777;">%</span>
+                        </div>
+                        
+                        <label style="margin-top: 12px;">Ch2 (Green) Size (Radius) / 绿色大小</label>
+                        <div class="slider-wrapper">
+                            <button class="btn-adjust" onclick="adjustVal('size2', -1)">-</button>
+                            <input type="range" id="size2Slider" min="20" max="140" value="100">
+                            <button class="btn-adjust" onclick="adjustVal('size2', 1)">+</button>
+                            <input type="number" id="size2Input" min="20" max="140" value="100" class="num-input">
+                            <span style="font-size: 12px; color: #777;">px</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reset Button -->
+            <div class="reset-btn-container">
+                <button class="reset-btn" onclick="resetParameters()">
+                    🔄 重置参数 / Reset Parameters
+                </button>
+            </div>
+
+            <!-- Glossary -->
+            <div class="parameter-explanation">
+                <h4>名词解释 / Glossary</h4>
+                <p><strong>Pearson (PCC) 皮尔森系数:</strong><br>衡量两个通道荧光强度分布的线性相关性 (-1 到 1)。1表示完美正相关，-1表示完美负相关（空间互斥）。</p>
+                <p><strong>Manders M1 / M2 曼德尔系数:</strong><br>特定通道信号中，与另一通道重叠的面积/信号比例 (0 到 1)。M1 代表红光区域中包含绿光的比例，M2 代表绿光中包含红光的比例。</p>
+            </div>
+            
+        </div>
+    </div>
+
+    <div class="footer">
+        <a href="https://xhslink.com/m/8PkJBXc1lTY" target="_blank">
+            © 2026 老王研究所 (Lao Wang Research Institute) | Built for Live Demonstration
+        </a>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('fluoroCanvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    
+    const overlapSlider = document.getElementById('overlapSlider');
+    const int1Slider = document.getElementById('int1Slider');
+    const int2Slider = document.getElementById('int2Slider');
+    const size1Slider = document.getElementById('size1Slider');
+    const size2Slider = document.getElementById('size2Slider');
+    
+    const pccValue = document.getElementById('pccValue');
+    const m1Value = document.getElementById('m1Value');
+    const m2Value = document.getElementById('m2Value');
+
+    const centerY = canvas.height / 2;
+
+    // --- Layout Actions ---
+    let isMobileView = false;
+    window.toggleMobileView = function() {
+        isMobileView = !isMobileView;
+        const btn = document.getElementById('viewToggleBtn');
+        if(isMobileView) {
+            document.body.classList.add('mobile-mode');
+            btn.innerHTML = '💻 电脑视图';
+        } else {
+            document.body.classList.remove('mobile-mode');
+            btn.innerHTML = '📱 手机视图';
+        }
+        
+        // Timeout to allow DOM/CSS transitions to settle before resizing canvas
+        setTimeout(() => {
+            if (liveChart) {
+                liveChart.resize();
+            }
+            draw();
+        }, 400);
+    };
+
+
+    // --- Slider & Input Sync Logic ---
+    const sliderConfig = [
+        { id: 'overlap', min: 0, max: 100 },
+        { id: 'int1', min: 10, max: 100 },
+        { id: 'int2', min: 10, max: 100 },
+        { id: 'size1', min: 20, max: 140 },
+        { id: 'size2', min: 20, max: 140 }
+    ];
+
+    sliderConfig.forEach(cfg => {
+        const slider = document.getElementById(cfg.id + 'Slider');
+        const input = document.getElementById(cfg.id + 'Input');
+        
+        // When slider moves, update input
+        slider.addEventListener('input', () => {
+            input.value = slider.value;
+            draw();
+        });
+        
+        // When input typed, update slider
+        input.addEventListener('change', () => {
+            let val = parseInt(input.value);
+            if(isNaN(val)) val = cfg.min;
+            if(val < cfg.min) val = cfg.min;
+            if(val > cfg.max) val = cfg.max;
+            input.value = val;
+            slider.value = val;
+            draw();
+        });
+    });
+
+    // Button adjustment
+    window.adjustVal = function(id, delta) {
+        const slider = document.getElementById(id + 'Slider');
+        const input = document.getElementById(id + 'Input');
+        const cfg = sliderConfig.find(c => c.id === id);
+        
+        let val = parseInt(slider.value) + delta;
+        if(val < cfg.min) val = cfg.min;
+        if(val > cfg.max) val = cfg.max;
+        
+        slider.value = val;
+        input.value = val;
+        draw();
+    };
+
+    window.resetParameters = function() {
+        const defaults = { overlap: 70, int1: 100, size1: 100, int2: 100, size2: 100 };
+        for (let id in defaults) {
+            document.getElementById(id + 'Slider').value = defaults[id];
+            document.getElementById(id + 'Input').value = defaults[id];
+        }
+        draw();
+    };
+    // ---------------------------------
+
+    // Chart.js Setup
+    const chartCtx = document.getElementById('liveChart').getContext('2d');
+    const MAX_DATA_POINTS = 50;
+    const initialData = new Array(MAX_DATA_POINTS).fill(null);
+    
+    const liveChart = new Chart(chartCtx, {
+        type: 'line',
+        data: {
+            labels: new Array(MAX_DATA_POINTS).fill(''),
+            datasets: [
+                {
+                    label: 'Pearson (PCC)',
+                    borderColor: '#d35400',
+                    backgroundColor: 'rgba(211, 84, 0, 0.1)',
+                    data: [...initialData],
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    tension: 0.3
+                },
+                {
+                    label: 'Manders M1',
+                    borderColor: '#cc0000',
+                    backgroundColor: 'rgba(204, 0, 0, 0.1)',
+                    data: [...initialData],
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    tension: 0.3,
+                    borderDash: [5, 5]
+                },
+                {
+                    label: 'Manders M2',
+                    borderColor: '#009900',
+                    backgroundColor: 'rgba(0, 153, 0, 0.1)',
+                    data: [...initialData],
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    tension: 0.3,
+                    borderDash: [5, 5]
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            scales: {
+                y: {
+                    min: -1,
+                    max: 1, 
+                    grid: { color: '#f0f0f0' },
+                    ticks: { font: {family: 'Arial', size: 10} }
+                },
+                x: {
+                    grid: { display: false }
+                }
+            },
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: { boxWidth: 12, font: {family: 'Arial', size: 11} }
+                }
+            }
+        }
+    });
+
+    function updateChart(pcc, m1, m2) {
+        liveChart.data.datasets[0].data.push(pcc);
+        liveChart.data.datasets[1].data.push(m1);
+        liveChart.data.datasets[2].data.push(m2);
+        
+        liveChart.data.datasets[0].data.shift();
+        liveChart.data.datasets[1].data.shift();
+        liveChart.data.datasets[2].data.shift();
+        
+        liveChart.update();
+    }
+    
+    function drawScatter(imgData) {
+        const sCanvas = document.getElementById('scatterCanvas');
+        const sCtx = sCanvas.getContext('2d');
+        const w = sCanvas.width;
+        const h = sCanvas.height;
+        const pad = 20;
+        
+        sCtx.fillStyle = '#0a0a0a';
+        sCtx.fillRect(0, 0, w, h);
+        
+        sCtx.strokeStyle = '#333';
+        sCtx.lineWidth = 1;
+        sCtx.beginPath();
+        sCtx.moveTo(pad, 10);
+        sCtx.lineTo(pad, h - pad);
+        sCtx.lineTo(w - 10, h - pad);
+        sCtx.stroke();
+        
+        sCtx.fillStyle = '#777';
+        sCtx.font = '10px Arial';
+        sCtx.fillText('Ch2 (G)', w - 45, h - 5);
+        sCtx.save();
+        sCtx.translate(12, 45);
+        sCtx.rotate(-Math.PI/2);
+        sCtx.fillText('Ch1 (R)', 0, 0);
+        sCtx.restore();
+
+        sCtx.globalCompositeOperation = 'lighter';
+
+        const plotW = w - pad - 10;
+        const plotH = h - pad - 10;
+        
+        const step = 3; 
+        const data = imgData.data;
+        const cw = canvas.width;
+        const ch = canvas.height;
+        
+        for (let y = 0; y < ch; y += step) {
+            for (let x = 0; x < cw; x += step) {
+                const idx = (y * cw + x) * 4;
+                const r = data[idx];     
+                const g = data[idx + 1]; 
+                
+                if (r > 8 || g > 8) {
+                    const plotX = pad + (g / 255) * plotW;
+                    const plotY = (h - pad) - (r / 255) * plotH;
+                    
+                    sCtx.fillStyle = `rgba(${r}, ${g}, 0, 0.35)`;
+                    sCtx.fillRect(plotX, plotY, 1.5, 1.5);
+                }
+            }
+        }
+
+        sCtx.globalCompositeOperation = 'source-over';
+    }
+
+    function getIntersectionArea(d, r1, r2) {
+        if (d >= r1 + r2) return 0;
+        if (d <= Math.abs(r1 - r2)) {
+            return Math.PI * Math.pow(Math.min(r1, r2), 2);
+        }
+        const r1Sq = r1 * r1;
+        const r2Sq = r2 * r2;
+        const dSq = d * d;
+        
+        const part1 = r1Sq * Math.acos((dSq + r1Sq - r2Sq) / (2 * d * r1));
+        const part2 = r2Sq * Math.acos((dSq + r2Sq - r1Sq) / (2 * d * r2));
+        const part3 = 0.5 * Math.sqrt((-d + r1 + r2) * (d + r1 - r2) * (d - r1 + r2) * (d + r1 + r2));
+        
+        return part1 + part2 - part3;
+    }
+
+    function draw() {
+        // Read directly from sliders
+        const distancePct = parseInt(overlapSlider.value); 
+        const int1Pct = parseInt(int1Slider.value);
+        const int2Pct = parseInt(int2Slider.value);
+        const r1 = parseInt(size1Slider.value);
+        const r2 = parseInt(size2Slider.value);
+
+        const maxDistance = 300; 
+        const distance = maxDistance * (1 - distancePct / 100);
+        
+        const centerX1 = canvas.width / 2 - distance / 2;
+        const centerX2 = canvas.width / 2 + distance / 2;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.globalCompositeOperation = 'screen';
+
+        const alpha1 = int1Pct / 100;
+        const grad1 = ctx.createRadialGradient(centerX1, centerY, 0, centerX1, centerY, r1);
+        grad1.addColorStop(0, `rgba(255, 0, 0, ${alpha1})`);
+        grad1.addColorStop(1, 'rgba(255, 0, 0, 0)');
+        ctx.fillStyle = grad1;
+        ctx.beginPath();
+        ctx.arc(centerX1, centerY, r1, 0, Math.PI * 2);
+        ctx.fill();
+
+        const alpha2 = int2Pct / 100;
+        const grad2 = ctx.createRadialGradient(centerX2, centerY, 0, centerX2, centerY, r2);
+        grad2.addColorStop(0, `rgba(0, 255, 0, ${alpha2})`);
+        grad2.addColorStop(1, 'rgba(0, 255, 0, 0)');
+        ctx.fillStyle = grad2;
+        ctx.beginPath();
+        ctx.arc(centerX2, centerY, r2, 0, Math.PI * 2);
+        ctx.fill();
+
+        const area1 = Math.PI * r1 * r1;
+        const area2 = Math.PI * r2 * r2;
+        const intersectionArea = getIntersectionArea(distance, r1, r2);
+
+        const m1 = intersectionArea / area1;
+        const m2 = intersectionArea / area2;
+
+        const intensityDiff = Math.abs(alpha1 - alpha2);
+        const baseCorrelation = Math.sqrt(m1 * m2);
+        
+        let pcc = baseCorrelation * 2 - 1;
+        pcc = pcc * (1 - intensityDiff * 0.6);
+
+        if (pcc < -1) pcc = -1.000; 
+        if (pcc > 1) pcc = 1.000;
+
+        m1Value.innerText = m1.toFixed(3);
+        m2Value.innerText = m2.toFixed(3);
+        pccValue.innerText = pcc.toFixed(3);
+        
+        if (pcc < Math.min(m1, m2) - 0.2) {
+            pccValue.style.color = "#cc0000"; 
+        } else {
+            pccValue.style.color = "#d35400"; 
+        }
+        
+        updateChart(pcc, m1, m2);
+        
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        drawScatter(imgData);
+    }
+
+    // Initial draw is called after everything is setup
+    draw();
+</script>
+</body>
+</html>
